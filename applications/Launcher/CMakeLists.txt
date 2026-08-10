@@ -1,0 +1,4 @@
+add_executable(KirinLauncher LauncherApplication.cpp)
+target_link_libraries(KirinLauncher PRIVATE Kirin::Engine)
+kirin_enable_warnings(KirinLauncher)
+set_target_properties(KirinLauncher PROPERTIES OUTPUT_NAME Launcher)

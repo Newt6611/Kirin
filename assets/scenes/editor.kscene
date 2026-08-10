@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "name": "Editor Scene",
+  "entities": [
+    {
+      "id": "8c43bf43-5c09-4b72-a98d-213ebc7b6253",
+      "name": "Triangle",
+      "parent": "a7839088-8b79-4bd2-ae06-836668669319",
+      "components": {
+        "transform2d": {
+          "position": [0.0, 0.0],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0]
+        },
+        "line_renderer": {
+          "points": [
+            [-300.0, 200.0],
+            [0.0, -230.0],
+            [300.0, 200.0]
+          ],
+          "thickness": 6.0,
+          "color": [90, 230, 210, 255],
+          "closed": true
+        }
+      }
+    },
+    {
+      "id": "a7839088-8b79-4bd2-ae06-836668669319",
+      "name": "Drawing",
+      "parent": null,
+      "components": {
+        "transform2d": {
+          "position": [0.0, 0.0],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0]
+        },
+        "animation_player": {
+          "autoplay": "pulse",
+          "speed": 1.0,
+          "clips": [
+            {
+              "name": "pulse",
+              "duration": 1.5,
+              "loop": true,
+              "tracks": [
+                {
+                  "target": "8c43bf43-5c09-4b72-a98d-213ebc7b6253",
+                  "property": "transform2d.scale",
+                  "keys": [
+                    {
+                      "time": 0.0,
+                      "value": [1.0, 1.0],
+                      "interpolation": "ease_in_out"
+                    },
+                    {
+                      "time": 0.75,
+                      "value": [1.1, 1.1],
+                      "interpolation": "ease_in_out"
+                    },
+                    {
+                      "time": 1.5,
+                      "value": [1.0, 1.0],
+                      "interpolation": "ease_in_out"
+                    }
+                  ]
+                }
+              ],
+              "markers": [
+                {
+                  "time": 0.75,
+                  "name": "pulse_peak"
+                }
+              ]
+            },
+            {
+              "name": "settle",
+              "duration": 0.25,
+              "loop": false,
+              "tracks": [
+                {
+                  "target": "8c43bf43-5c09-4b72-a98d-213ebc7b6253",
+                  "property": "transform2d.scale",
+                  "keys": [
+                    {
+                      "time": 0.0,
+                      "value": [1.1, 1.1]
+                    },
+                    {
+                      "time": 0.25,
+                      "value": [1.0, 1.0]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b8571322-e183-47e6-baf7-6db69aefc788",
+      "name": "Camera",
+      "parent": null,
+      "components": {
+        "transform2d": {
+          "position": [0.0, 0.0],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0]
+        },
+        "camera2d": {
+          "zoom": 1.0,
+          "primary": true
+        }
+      }
+    }
+  ]
+}
