@@ -1,25 +1,14 @@
+<p align="center">
+  <img src="logo.png" alt="Kirin logo" width="256">
+</p>
+
 # Kirin
 
-Kirin is a modular C++20 game-engine skeleton. It builds the engine as one static library while
-keeping subsystem boundaries explicit through CMake OBJECT libraries. SDL3 is confined to the
-Platform module, Raylib supplies standalone rlgl, and EnTT provides the ECS registry.
-nlohmann/json reads the engine's versioned `.kscene` files.
+Kirin is a personal C++20 2D game engine built for my own games and experiments.
 
-Clone with submodules, or initialize dependencies after cloning:
+## Build and run
 
 ```sh
-git clone --recurse-submodules <repository-url>
-# Existing clone:
 git submodule update --init --recursive
+./run
 ```
-
-```sh
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-See [docs/Architecture.md](docs/Architecture.md) for dependency and ownership rules.
-
-For a short local workflow, use `./run` (Editor), `./run player`, `./run launcher`,
-`./run build`, or `./run test`. The script configures the CMake build directory when needed.
