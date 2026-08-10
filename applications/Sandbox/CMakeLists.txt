@@ -1,0 +1,4 @@
+add_executable(KirinSandbox SandboxApplication.cpp)
+target_link_libraries(KirinSandbox PRIVATE Kirin::Engine)
+kirin_enable_warnings(KirinSandbox)
+set_target_properties(KirinSandbox PROPERTIES OUTPUT_NAME Sandbox)

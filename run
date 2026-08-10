@@ -25,11 +25,8 @@ case "${action}" in
     editor)
         build_and_run KirinEditor "applications/Editor/Editor"
         ;;
-    player)
-        build_and_run KirinPlayer "applications/Player/Player"
-        ;;
-    launcher)
-        build_and_run KirinLauncher "applications/Launcher/Launcher"
+    sandbox)
+        build_and_run KirinSandbox "applications/Sandbox/Sandbox"
         ;;
     build)
         configure
@@ -41,8 +38,7 @@ case "${action}" in
         ctest --test-dir "${build_dir}" --output-on-failure
         ;;
     *)
-        printf 'Usage: %s [editor|player|launcher|build|test]\n' "$0" >&2
+        printf 'Usage: %s [editor|sandbox|build|test]\n' "$0" >&2
         exit 2
         ;;
 esac
-

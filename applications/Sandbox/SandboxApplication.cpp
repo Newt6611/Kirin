@@ -1,4 +1,3 @@
-#include "Input/Input.hpp"
 #include "Runtime/Application.hpp"
 #include "Runtime/ApplicationFactory.hpp"
 
@@ -6,12 +5,12 @@
 
 namespace kirin {
 
-class PlayerApplication final : public Application {
+class SandboxApplication final : public Application {
   public:
-    PlayerApplication()
+    SandboxApplication()
         : Application({
               .window = {
-                  .title = "Kirin Player",
+                  .title = "Kirin Sandbox",
                   .width = 1280,
                   .height = 720,
                   .resizable = true,
@@ -25,17 +24,10 @@ class PlayerApplication final : public Application {
               .initialScene = "editor",
           }) {
     }
-
-    void OnUpdate(double) override {
-        Window& window = GetWindow();
-        if (window.GetInput().IsKeyPressed(Key::Enter)) {
-            Close();
-        }
-    }
 };
 
 std::unique_ptr<Application> CreateApplication() {
-    return std::make_unique<PlayerApplication>();
+    return std::make_unique<SandboxApplication>();
 }
 
 } // namespace kirin

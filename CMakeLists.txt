@@ -68,8 +68,7 @@ kirin_enable_warnings(KirinEngine)
 
 if(KIRIN_BUILD_APPLICATIONS)
     add_subdirectory(applications/Editor)
-    add_subdirectory(applications/Player)
-    add_subdirectory(applications/Launcher)
+    add_subdirectory(applications/Sandbox)
 endif()
 
 if(KIRIN_BUILD_TESTS)
