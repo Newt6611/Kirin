@@ -8,6 +8,7 @@
 
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace kirin {
@@ -48,21 +49,18 @@ class Scene {
     const Registry& GetRegistry() const;
 
   private:
-    struct AnimationPlayback {
-        EntityHandle player{NullEntity};
-        AnimationPlaybackCallbacks callbacks;
-    };
+    using AnimationCallbackMap =
+        std::unordered_map<EntityHandle, AnimationPlaybackCallbacks>;
 
     void Validate(Entity entity) const;
     void Detach(EntityHandle entity);
     void DestroyHierarchy(EntityHandle entity);
-    void RemoveAnimationPlayback(EntityHandle player);
     void DispatchAnimationEvents(const std::vector<AnimationUpdateEvent>& events);
     bool WouldCreateCycle(EntityHandle child, EntityHandle parent) const;
 
     std::string name_;
     Registry registry_;
-    std::vector<AnimationPlayback> animationPlaybacks_;
+    AnimationCallbackMap animationCallbacks_;
     bool running_{false};
 };
 

@@ -4,7 +4,6 @@
 #include "Scene/AnimationSystem.hpp"
 #include "Scene/LineRenderSystem.hpp"
 
-#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <stdexcept>
@@ -194,12 +193,7 @@ void Scene::PlayAnimation(Entity player, std::string_view clip,
                           AnimationPlaybackCallbacks callbacks, bool restart) {
     Validate(player);
     AnimationSystem::Play(registry_, player.handle_, clip, restart);
-    RemoveAnimationPlayback(player.handle_);
-
-    animationPlaybacks_.push_back(AnimationPlayback{
-        .player = player.handle_,
-        .callbacks = std::move(callbacks),
-    });
+    animationCallbacks_.insert_or_assign(player.handle_, std::move(callbacks));
 }
 
 void Scene::PauseAnimation(Entity player) {
@@ -210,7 +204,7 @@ void Scene::PauseAnimation(Entity player) {
 void Scene::StopAnimation(Entity player) {
     Validate(player);
     AnimationSystem::Stop(registry_, player.handle_);
-    RemoveAnimationPlayback(player.handle_);
+    animationCallbacks_.erase(player.handle_);
 }
 
 bool Scene::IsAnimationPlaying(Entity player, std::string_view clip) {
@@ -277,26 +271,16 @@ void Scene::DestroyHierarchy(EntityHandle entity) {
     }
 
     Detach(entity);
-    RemoveAnimationPlayback(entity);
+    animationCallbacks_.erase(entity);
     registry_.destroy(entity);
-}
-
-void Scene::RemoveAnimationPlayback(EntityHandle player) {
-    std::erase_if(animationPlaybacks_,
-                  [player](const AnimationPlayback& playback) {
-                      return playback.player == player;
-                  });
 }
 
 void Scene::DispatchAnimationEvents(
     const std::vector<AnimationUpdateEvent>& events) {
     for (const AnimationUpdateEvent& event : events) {
-        const std::vector<AnimationPlayback>::iterator playback =
-            std::ranges::find_if(animationPlaybacks_,
-                                 [&event](const AnimationPlayback& candidate) {
-                                     return candidate.player == event.player;
-                                 });
-        if (playback == animationPlaybacks_.end() ||
+        const AnimationCallbackMap::iterator callbacks =
+            animationCallbacks_.find(event.player);
+        if (callbacks == animationCallbacks_.end() ||
             !registry_.valid(event.player)) {
             continue;
         }
@@ -304,15 +288,15 @@ void Scene::DispatchAnimationEvents(
         const Entity player(event.player, registry_);
         if (event.type == AnimationUpdateEventType::Marker) {
             const std::function<void(Entity, AnimationMarkerId)> callback =
-                playback->callbacks.onMarker;
+                callbacks->second.onMarker;
             if (callback) {
                 callback(player, event.marker);
             }
             continue;
         }
 
-        const std::function<void(Entity)> callback = playback->callbacks.onFinished;
-        animationPlaybacks_.erase(playback);
+        const std::function<void(Entity)> callback = callbacks->second.onFinished;
+        animationCallbacks_.erase(callbacks);
         if (callback) {
             callback(player);
         }
