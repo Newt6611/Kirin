@@ -190,21 +190,16 @@ Entity Scene::FindEntityByName(std::string_view name) {
     return result;
 }
 
-AnimationPlaybackId Scene::PlayAnimation(
-    Entity player, std::string_view clip, AnimationPlaybackCallbacks callbacks,
-    bool restart) {
+void Scene::PlayAnimation(Entity player, std::string_view clip,
+                          AnimationPlaybackCallbacks callbacks, bool restart) {
     Validate(player);
     AnimationSystem::Play(registry_, player.handle_, clip, restart);
     RemoveAnimationPlayback(player.handle_);
 
-    const AnimationPlaybackId id{.value = nextAnimationPlaybackId_};
-    ++nextAnimationPlaybackId_;
     animationPlaybacks_.push_back(AnimationPlayback{
-        .id = id,
         .player = player.handle_,
         .callbacks = std::move(callbacks),
     });
-    return id;
 }
 
 void Scene::PauseAnimation(Entity player) {

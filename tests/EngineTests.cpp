@@ -192,7 +192,7 @@ int main() {
     bool markerCalled = false;
     bool finishedCalled = false;
     loadedScene->Start();
-    const kirin::AnimationPlaybackId pulsePlayback = loadedScene->PlayAnimation(
+    loadedScene->PlayAnimation(
         drawing, "pulse",
         kirin::AnimationPlaybackCallbacks{
             .onMarker = [&markerCalled](kirin::Entity player,
@@ -202,8 +202,7 @@ int main() {
                     marker == kirin::AnimationMarkerId::FromString("pulse_peak");
             },
         });
-    if (pulsePlayback.value == 0U ||
-        !loadedScene->IsAnimationPlaying(drawing, "pulse")) {
+    if (!loadedScene->IsAnimationPlaying(drawing, "pulse")) {
         return EXIT_FAILURE;
     }
 

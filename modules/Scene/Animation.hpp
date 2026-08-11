@@ -37,11 +37,6 @@ class AnimationMarkerId {
     std::uint64_t value_{};
 };
 
-struct AnimationPlaybackId {
-    std::uint64_t value{};
-    constexpr bool operator==(const AnimationPlaybackId&) const = default;
-};
-
 enum class AnimationProperty : std::uint8_t {
     TransformPosition,
     TransformRotation,

@@ -6,7 +6,6 @@
 #include "Scene/Animation.hpp"
 #include "Scene/Entity.hpp"
 
-#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -35,7 +34,7 @@ class Scene {
     Camera2D GetActiveCamera();
     Entity FindEntity(UUID id);
     Entity FindEntityByName(std::string_view name);
-    AnimationPlaybackId PlayAnimation(
+    void PlayAnimation(
         Entity player, std::string_view clip,
         AnimationPlaybackCallbacks callbacks = AnimationPlaybackCallbacks(),
         bool restart = true);
@@ -50,7 +49,6 @@ class Scene {
 
   private:
     struct AnimationPlayback {
-        AnimationPlaybackId id;
         EntityHandle player{NullEntity};
         AnimationPlaybackCallbacks callbacks;
     };
@@ -65,7 +63,6 @@ class Scene {
     std::string name_;
     Registry registry_;
     std::vector<AnimationPlayback> animationPlaybacks_;
-    std::uint64_t nextAnimationPlaybackId_{1};
     bool running_{false};
 };
 
