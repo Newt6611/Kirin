@@ -26,6 +26,13 @@ class Renderer {
     void SubmitSprite(const SpriteCommand& command);
     void SubmitLine(Vec2 start, Vec2 end, float thickness,
                     Color color = {255, 255, 255, 255});
+
+    // Queue world-space outlines between BeginFrame() and EndFrame().
+    void DrawLine(Vec2 start, Vec2 end, float thickness = 1.0F, Color color = {});
+    void DrawRectangle(Rectangle bounds, float thickness = 1.0F, Color color = {});
+    void DrawCircle(Vec2 center, float radius, float thickness = 1.0F,
+                    Color color = {}, std::size_t segments = 32U);
+
     void SubmitSolidRectangle(Rectangle bounds, Color color, Rectangle clip,
                               Rectangle viewport);
     void SubmitTexturedRectangle(const Texture& texture, Rectangle source,

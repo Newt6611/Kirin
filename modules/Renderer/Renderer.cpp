@@ -1,6 +1,8 @@
 #include "Renderer/Renderer.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 #include <stdexcept>
 #include <utility>
 
@@ -86,6 +88,53 @@ void Renderer::SubmitLine(Vec2 start, Vec2 end, float thickness, Color color) {
         .thickness = thickness,
         .color = color,
     });
+}
+
+void Renderer::DrawLine(Vec2 start, Vec2 end, float thickness, Color color) {
+    SubmitLine(start, end, thickness, color);
+}
+
+void Renderer::DrawRectangle(Rectangle bounds, float thickness, Color color) {
+    if (!frameActive_) {
+        throw std::logic_error("Rectangles must be drawn inside a frame");
+    }
+    if (!(bounds.width > 0.0F && bounds.height > 0.0F && thickness > 0.0F)) {
+        return;
+    }
+
+    const Vec2 topLeft{bounds.x, bounds.y};
+    const Vec2 topRight{bounds.x + bounds.width, bounds.y};
+    const Vec2 bottomRight{topRight.x, bounds.y + bounds.height};
+    const Vec2 bottomLeft{bounds.x, bottomRight.y};
+    SubmitLine(topLeft, topRight, thickness, color);
+    SubmitLine(topRight, bottomRight, thickness, color);
+    SubmitLine(bottomRight, bottomLeft, thickness, color);
+    SubmitLine(bottomLeft, topLeft, thickness, color);
+}
+
+void Renderer::DrawCircle(Vec2 center, float radius, float thickness, Color color,
+                          std::size_t segments) {
+    if (!frameActive_) {
+        throw std::logic_error("Circles must be drawn inside a frame");
+    }
+    if (segments < 3U) {
+        throw std::invalid_argument("Circle requires at least three segments");
+    }
+    if (!(radius > 0.0F && thickness > 0.0F)) {
+        return;
+    }
+
+    const float step = 2.0F * std::numbers::pi_v<float> / static_cast<float>(segments);
+    const Vec2 first{center.x + radius, center.y};
+    Vec2 previous = first;
+    for (std::size_t index = 1; index < segments; ++index) {
+        const float angle = step * static_cast<float>(index);
+        const Vec2 next{center.x + radius * std::cos(angle),
+                        center.y + radius * std::sin(angle)};
+        SubmitLine(previous, next, thickness, color);
+        previous = next;
+    }
+    SubmitLine(previous, first, thickness, color);
 }
 
 void Renderer::SubmitSolidRectangle(Rectangle bounds, Color color, Rectangle clip,

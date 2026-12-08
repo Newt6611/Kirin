@@ -66,6 +66,7 @@ class TestRenderBackend final : public kirin::RenderBackend {
     void SubmitLines(std::span<const kirin::LineCommand> commands) override {
         ++lineBatchCount;
         submittedLineCount += commands.size();
+        submittedLines.assign(commands.begin(), commands.end());
     }
 
     void SubmitScreenQuads(
@@ -93,6 +94,7 @@ class TestRenderBackend final : public kirin::RenderBackend {
     std::size_t textureCreateCount{};
     std::size_t spriteBatchCount{};
     std::vector<kirin::SpriteCommand> submittedSprites;
+    std::vector<kirin::LineCommand> submittedLines;
     kirin::Camera2D lastCamera{};
 };
 
@@ -310,6 +312,22 @@ int main() {
         testBackendPointer->lastCamera.position != camera.position ||
         testBackendPointer->lastCamera.rotation != camera.rotation ||
         testBackendPointer->lastCamera.zoom != camera.zoom) {
+        return EXIT_FAILURE;
+    }
+
+    renderer.BeginFrame(camera);
+    renderer.DrawLine({0.0F, 0.0F}, {1.0F, 2.0F});
+    renderer.DrawRectangle({2.0F, 3.0F, 4.0F, 5.0F}, 2.0F);
+    renderer.DrawCircle({10.0F, 20.0F}, 5.0F, 3.0F, {128, 0, 0, 255}, 8U);
+    renderer.EndFrame();
+
+    const auto& outline = testBackendPointer->submittedLines;
+    if (outline.size() != 13U || outline[0].thickness != 1.0F ||
+        outline[3].start != kirin::Vec2{6.0F, 8.0F} ||
+        outline[4].end != outline[1].start ||
+        outline[5].start != kirin::Vec2{15.0F, 20.0F} ||
+        outline.back().end != outline[5].start ||
+        outline.back().thickness != 3.0F || outline.back().color.red != 128U) {
         return EXIT_FAILURE;
     }
 
