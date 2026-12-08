@@ -4,5 +4,5 @@ add_library(KirinRuntime OBJECT
 )
 kirin_configure_module(KirinRuntime)
 target_link_libraries(KirinRuntime
-    PUBLIC KirinCore KirinPlatform KirinRenderer KirinScene
+    PUBLIC KirinCore KirinPlatform KirinRenderer KirinScene KirinUI
 )

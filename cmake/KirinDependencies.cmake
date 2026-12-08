@@ -51,3 +51,44 @@ add_subdirectory(
     "${PROJECT_BINARY_DIR}/_deps/json-build"
     EXCLUDE_FROM_ALL
 )
+
+set(KIRIN_FREETYPE_SOURCE_DIR "${PROJECT_SOURCE_DIR}/external/freetype")
+
+if(NOT EXISTS "${KIRIN_FREETYPE_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR
+        "FreeType submodule is missing. Run: git submodule update --init --recursive"
+    )
+endif()
+
+set(FT_DISABLE_ZLIB ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_PNG ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
+
+add_subdirectory(
+    "${KIRIN_FREETYPE_SOURCE_DIR}"
+    "${PROJECT_BINARY_DIR}/_deps/freetype-build"
+    EXCLUDE_FROM_ALL
+)
+
+set(KIRIN_HARFBUZZ_SOURCE_DIR "${PROJECT_SOURCE_DIR}/external/harfbuzz")
+
+if(NOT EXISTS "${KIRIN_HARFBUZZ_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR
+        "HarfBuzz submodule is missing. Run: git submodule update --init --recursive"
+    )
+endif()
+
+set(HB_HAVE_FREETYPE ON CACHE BOOL "" FORCE)
+set(HB_BUILD_UTILS OFF CACHE BOOL "" FORCE)
+set(HB_BUILD_SUBSET OFF CACHE BOOL "" FORCE)
+set(HB_BUILD_RASTER OFF CACHE BOOL "" FORCE)
+set(HB_BUILD_VECTOR OFF CACHE BOOL "" FORCE)
+set(HB_BUILD_GPU OFF CACHE BOOL "" FORCE)
+
+add_subdirectory(
+    "${KIRIN_HARFBUZZ_SOURCE_DIR}"
+    "${PROJECT_BINARY_DIR}/_deps/harfbuzz-build"
+    EXCLUDE_FROM_ALL
+)

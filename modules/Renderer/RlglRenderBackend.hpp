@@ -20,9 +20,9 @@ class RlglRenderBackend final : public RenderBackend {
     std::unique_ptr<Texture>
     CreateTexture(const TextureSpecification& specification,
                   std::span<const std::byte> data) override;
-    void DrawTexture(const Texture& texture, Rectangle source, Rectangle destination,
-                     float rotation, Color tint) override;
+    void SubmitSprites(std::span<const SpriteCommand> commands) override;
     void SubmitLines(std::span<const LineCommand> commands) override;
+    void SubmitScreenQuads(std::span<const ScreenQuadCommand> commands) override;
     std::string_view Name() const override;
 
   private:

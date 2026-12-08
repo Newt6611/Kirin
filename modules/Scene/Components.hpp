@@ -6,6 +6,7 @@
 #include "Renderer/RenderBackend.hpp"
 
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,15 @@ struct LineRendererComponent {
     float thickness{1.0F};
     Color color{};
     bool closed{false};
+};
+
+struct SpriteRendererComponent {
+    std::shared_ptr<Texture> texture;
+    Rectangle source;
+    Vec2 size{};
+    Vec2 origin{0.5F, 0.5F};
+    Color tint{};
+    int layer{};
 };
 
 struct Transform2DComponent {

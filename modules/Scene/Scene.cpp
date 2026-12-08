@@ -3,6 +3,7 @@
 #include "Scene/Components.hpp"
 #include "Scene/AnimationSystem.hpp"
 #include "Scene/LineRenderSystem.hpp"
+#include "Scene/SpriteRenderSystem.hpp"
 
 #include <cmath>
 #include <functional>
@@ -134,6 +135,7 @@ void Scene::Render(Renderer& renderer) {
         return;
     }
 
+    SpriteRenderSystem::Render(registry_, renderer);
     LineRenderSystem::Render(registry_, renderer);
 }
 

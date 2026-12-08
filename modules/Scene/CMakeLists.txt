@@ -4,6 +4,7 @@ add_library(KirinScene OBJECT
     LineRenderSystem.cpp
     Scene.cpp
     SceneLoader.cpp
+    SpriteRenderSystem.cpp
 )
 kirin_configure_module(KirinScene)
 target_link_libraries(KirinScene

@@ -29,6 +29,10 @@ Application::Application(const ApplicationSpecification& specification)
     : window_(CreateRequiredWindow(specification.window)),
       renderer_(std::make_unique<RlglRenderBackend>(
           Platform::CreateOpenGLContext(*window_))) {
+    uiSurface_.Resize(ui::Size{
+        .width = static_cast<float>(window_->Width()),
+        .height = static_cast<float>(window_->Height()),
+    });
     window_->SetEventCallback([this](const Event& event) {
         OnEvent(event);
     });
@@ -79,6 +83,7 @@ int Application::Run() {
         for (std::unique_ptr<Layer>& layer : layers_.Layers()) {
             layer->OnUpdate(deltaSeconds);
         }
+        uiSurface_.Paint(renderer_);
         renderer_.EndFrame();
 
         ApplyPendingSceneChange();
@@ -86,7 +91,7 @@ int Application::Run() {
     return 0;
 }
 
-void Application::Close() {
+void Application::Quit() {
     running_ = false;
 }
 
@@ -100,6 +105,10 @@ Window& Application::GetWindow() {
 
 Renderer& Application::GetRenderer() {
     return renderer_;
+}
+
+ui::UISurface& Application::GetUI() {
+    return uiSurface_;
 }
 
 Scene& Application::GetScene() {
@@ -163,7 +172,10 @@ void Application::ApplyPendingSceneChange() {
 
 void Application::OnEvent(const Event& event) {
     if (std::holds_alternative<WindowCloseEvent>(event)) {
-        Close();
+        Quit();
+    }
+    if (uiSurface_.HandleEvent(event)) {
+        return;
     }
     for (std::unique_ptr<Layer>& layer : layers_.Layers()) {
         layer->OnEvent(event);

@@ -3,6 +3,7 @@
 #include "Core/LayerStack.hpp"
 #include "Core/Window.hpp"
 #include "Renderer/Renderer.hpp"
+#include "UI/UISurface.hpp"
 
 #include <filesystem>
 #include <memory>
@@ -36,17 +37,18 @@ class Application {
     Application& operator=(Application&&) = delete;
 
     int Run();
-    void Close();
+    void Quit();
     void PushLayer(std::unique_ptr<Layer> layer);
 
   protected:
     Window& GetWindow();
     Renderer& GetRenderer();
+    ui::UISurface& GetUI();
     Scene& GetScene();
     bool HasScene() const;
     void ChangeScene(std::string_view name);
     void SetClearColor(Color color);
-    virtual void OnUpdate(double delta);
+    virtual void OnUpdate(double deltaSeconds);
 
   private:
     Scene& FindScene(std::string_view name);
@@ -56,6 +58,7 @@ class Application {
 
     std::unique_ptr<Window> window_;
     Renderer renderer_;
+    ui::UISurface uiSurface_;
     std::unordered_map<std::string, std::unique_ptr<Scene>> scenes_;
     Scene* activeScene_{nullptr};
     std::string pendingSceneName_;

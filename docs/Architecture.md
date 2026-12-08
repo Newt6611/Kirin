@@ -1,6 +1,6 @@
 # Kirin architecture
 
-`KirinEngine` is the only engine library consumed by Editor, Player, and Launcher. Each engine
+`KirinEngine` is the only engine library consumed by Editor and Sandbox. Each engine
 module is compiled as an OBJECT library and its objects are collected into the final static
 library. No engine module includes application code.
 
@@ -8,13 +8,14 @@ The dependency flow is acyclic:
 
 ```text
 Applications -> KirinEngine
-Runtime -> Core, Platform, Renderer, Scene
+Runtime -> Core, Platform, Renderer, Scene, UI
 Platform -> Core, Events, Input, Math, SDL3 (private implementation only)
 Core -> Events, Input
 Events -> Input
 Input -> Math
 Scene -> ECS, Math, Renderer, nlohmann/json (private implementation only)
 Renderer -> Math, Platform
+UI -> Events, Math, Renderer
 ECS -> EnTT
 Asset/Audio/Utils -> standard library only
 ```
@@ -44,7 +45,7 @@ Each module uses a deliberately flat layout: headers and implementation files li
 `modules/<Module>`. Includes retain the module name (for example, `Runtime/Application.hpp`) to avoid
 ambiguous filenames without adding separate `include`, `src`, or repeated namespace directories.
 
-The three executables receive their shared entry point from `modules/Runtime/EntryPoint.cpp`. Each
+The executables receive their shared entry point from `modules/Runtime/EntryPoint.cpp`. Each
 application supplies only its own `CreateApplication()` factory, keeping process startup and
 exception handling in the engine without introducing a dependency on a concrete application.
 
@@ -63,3 +64,15 @@ Scene assets use the versioned `.kscene` JSON format. Entity UUIDs provide stabl
 loads, and parent references are resolved in a second pass so file order does not affect the
 hierarchy. `SceneLoader` handles only explicitly supported components; the JSON library remains a
 private implementation detail and does not appear in public engine headers.
+
+UI is a retained widget tree owned by a `UISurface`, not part of the gameplay ECS. Parents have
+unique ownership of their children and widgets retain layout, interaction, and dirty state across
+frames. Layout uses a constraints-down, desired-size-up measure pass followed by an arrange pass.
+The surface performs hit testing and routes pointer or keyboard events through capture, target,
+and bubble phases while owning focus, hover, and pointer capture state.
+
+Widgets emit backend-independent UI draw commands rather than calling rlgl. `UISurface` caches its
+draw list until layout or paint is invalidated, then submits screen-space rectangles to the normal
+Renderer command queue. Rectangle commands carry logical viewport and clip information so the
+backend can convert clips to framebuffer pixels on high-DPI displays. Tree order defines paint
+order; batching only combines adjacent commands without changing visual ordering.

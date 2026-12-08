@@ -5,6 +5,7 @@
 #include "Scene/Components.hpp"
 #include "Scene/Scene.hpp"
 #include "Scene/SceneLoader.hpp"
+#include "UI/UI.hpp"
 
 #include <cstddef>
 #include <cmath>
@@ -14,8 +15,28 @@
 #include <stdexcept>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace {
+
+class TestTexture final : public kirin::Texture {
+  public:
+    TestTexture(std::uint32_t width, std::uint32_t height)
+        : width_(width), height_(height) {
+    }
+
+    std::uint32_t Width() const override {
+        return width_;
+    }
+
+    std::uint32_t Height() const override {
+        return height_;
+    }
+
+  private:
+    std::uint32_t width_{};
+    std::uint32_t height_{};
+};
 
 class TestRenderBackend final : public kirin::RenderBackend {
   public:
@@ -31,17 +52,31 @@ class TestRenderBackend final : public kirin::RenderBackend {
     std::unique_ptr<kirin::Texture>
     CreateTexture(const kirin::TextureSpecification& specification,
                   std::span<const std::byte> data) override {
-        return std::unique_ptr<kirin::Texture>();
+        ++textureCreateCount;
+        return std::make_unique<TestTexture>(specification.width,
+                                             specification.height);
     }
 
-    void DrawTexture(const kirin::Texture& texture, kirin::Rectangle source,
-                     kirin::Rectangle destination, float rotation,
-                     kirin::Color tint) override {
+    void SubmitSprites(std::span<const kirin::SpriteCommand> commands) override {
+        ++spriteBatchCount;
+        submittedSprites.insert(submittedSprites.end(), commands.begin(),
+                                commands.end());
     }
 
     void SubmitLines(std::span<const kirin::LineCommand> commands) override {
         ++lineBatchCount;
         submittedLineCount += commands.size();
+    }
+
+    void SubmitScreenQuads(
+        std::span<const kirin::ScreenQuadCommand> commands) override {
+        ++rectangleBatchCount;
+        submittedRectangleCount += commands.size();
+        for (const kirin::ScreenQuadCommand& command : commands) {
+            if (command.texture != nullptr) {
+                ++submittedTexturedRectangleCount;
+            }
+        }
     }
 
     std::string_view Name() const override {
@@ -52,6 +87,12 @@ class TestRenderBackend final : public kirin::RenderBackend {
     std::size_t endCount{};
     std::size_t lineBatchCount{};
     std::size_t submittedLineCount{};
+    std::size_t rectangleBatchCount{};
+    std::size_t submittedRectangleCount{};
+    std::size_t submittedTexturedRectangleCount{};
+    std::size_t textureCreateCount{};
+    std::size_t spriteBatchCount{};
+    std::vector<kirin::SpriteCommand> submittedSprites;
     kirin::Camera2D lastCamera{};
 };
 
@@ -269,6 +310,111 @@ int main() {
         testBackendPointer->lastCamera.position != camera.position ||
         testBackendPointer->lastCamera.rotation != camera.rotation ||
         testBackendPointer->lastCamera.zoom != camera.zoom) {
+        return EXIT_FAILURE;
+    }
+
+    const std::shared_ptr<kirin::Texture> spriteTexture =
+        std::make_shared<TestTexture>(32U, 16U);
+    renderer.BeginFrame(kirin::Camera2D{});
+    renderer.SubmitSprite(kirin::SpriteCommand{
+        .texture = spriteTexture.get(),
+        .source = {0.0F, 0.0F, 32.0F, 16.0F},
+        .position = {20.0F, 30.0F},
+        .size = {32.0F, 16.0F},
+        .layer = 3,
+    });
+    renderer.SubmitSprite(kirin::SpriteCommand{
+        .texture = spriteTexture.get(),
+        .source = {0.0F, 0.0F, 16.0F, 16.0F},
+        .position = {10.0F, 15.0F},
+        .size = {16.0F, 16.0F},
+        .layer = -1,
+    });
+    if (testBackendPointer->spriteBatchCount != 0U) {
+        return EXIT_FAILURE;
+    }
+    renderer.EndFrame();
+    if (testBackendPointer->spriteBatchCount != 1U ||
+        testBackendPointer->submittedSprites.size() != 2U ||
+        testBackendPointer->submittedSprites[0].layer != -1 ||
+        testBackendPointer->submittedSprites[1].layer != 3) {
+        return EXIT_FAILURE;
+    }
+
+    kirin::Scene spriteScene("Sprite test");
+    kirin::Entity spriteParent = spriteScene.CreateEntity("Sprite parent");
+    kirin::Entity spriteEntity = spriteScene.CreateEntity("Sprite");
+    spriteParent.GetComponent<kirin::Transform2DComponent>().position =
+        {100.0F, 50.0F};
+    spriteParent.GetComponent<kirin::Transform2DComponent>().scale =
+        {2.0F, 3.0F};
+    spriteEntity.GetComponent<kirin::Transform2DComponent>().position =
+        {5.0F, 4.0F};
+    spriteEntity.AddComponent<kirin::SpriteRendererComponent>(
+        kirin::SpriteRendererComponent{
+            .texture = spriteTexture,
+            .size = {10.0F, 8.0F},
+            .layer = 7,
+        });
+    spriteScene.SetParent(spriteEntity, spriteParent);
+    spriteScene.Start();
+    renderer.BeginFrame(kirin::Camera2D{});
+    spriteScene.Render(renderer);
+    renderer.EndFrame();
+    const kirin::SpriteCommand& submittedSprite =
+        testBackendPointer->submittedSprites.back();
+    if (testBackendPointer->spriteBatchCount != 2U ||
+        submittedSprite.position != kirin::Vec2{110.0F, 62.0F} ||
+        submittedSprite.size != kirin::Vec2{20.0F, 24.0F} ||
+        submittedSprite.source.width != 32.0F ||
+        submittedSprite.source.height != 16.0F || submittedSprite.layer != 7) {
+        return EXIT_FAILURE;
+    }
+
+    bool buttonClicked = false;
+    kirin::ui::UISurface uiSurface;
+    const std::filesystem::path fontPath =
+        std::filesystem::path(KIRIN_TEST_PROJECT_DIR) /
+        "assets/fonts/PixelOperatorMono8-Bold.ttf";
+    const std::shared_ptr<kirin::ui::Font> font =
+        kirin::ui::Font::Load(fontPath, 24U);
+    const kirin::ui::TextLayout textLayout = font->Layout("Attack");
+    if (textLayout.size.width <= 0.0F || textLayout.size.height <= 0.0F ||
+        textLayout.glyphs.size() != 6U) {
+        return EXIT_FAILURE;
+    }
+    uiSurface.SetTheme(kirin::ui::Theme{
+        .font = font,
+        .textColor = kirin::Color{240, 242, 247, 255},
+    });
+    uiSurface.Resize(kirin::ui::Size{300.0F, 200.0F});
+    uiSurface.SetRoot(kirin::ui::Center(kirin::ui::Button(
+        "Attack",
+        [&buttonClicked]() {
+            buttonClicked = true;
+        })));
+    uiSurface.UpdateLayout();
+
+    static_cast<void>(uiSurface.HandleEvent(
+        kirin::Event{kirin::MouseMovedEvent{150.0F, 100.0F}}));
+    static_cast<void>(uiSurface.HandleEvent(
+        kirin::Event{kirin::MouseButtonPressedEvent{kirin::MouseButton::Left}}));
+    static_cast<void>(uiSurface.HandleEvent(
+        kirin::Event{kirin::MouseButtonReleasedEvent{kirin::MouseButton::Left}}));
+    if (!buttonClicked || uiSurface.FocusedWidget() == nullptr) {
+        return EXIT_FAILURE;
+    }
+
+    renderer.BeginFrame(kirin::Camera2D{});
+    uiSurface.Paint(renderer);
+    if (testBackendPointer->rectangleBatchCount != 0U) {
+        return EXIT_FAILURE;
+    }
+    renderer.EndFrame();
+    if (testBackendPointer->rectangleBatchCount != 1U ||
+        testBackendPointer->submittedRectangleCount != 7U ||
+        testBackendPointer->submittedTexturedRectangleCount != 6U ||
+        testBackendPointer->textureCreateCount != 1U) {
         return EXIT_FAILURE;
     }
 

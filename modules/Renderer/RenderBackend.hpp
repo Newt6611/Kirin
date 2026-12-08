@@ -44,6 +44,26 @@ struct LineCommand {
     Color color{};
 };
 
+struct SpriteCommand {
+    const Texture* texture{};
+    Rectangle source;
+    Vec2 position;
+    Vec2 size;
+    Vec2 origin{0.5F, 0.5F};
+    float rotation{};
+    Color tint{};
+    int layer{};
+};
+
+struct ScreenQuadCommand {
+    Rectangle bounds;
+    Rectangle source;
+    Rectangle clip;
+    Rectangle viewport;
+    const Texture* texture{};
+    Color color{};
+};
+
 class RenderBackend {
   public:
     virtual ~RenderBackend() = default;
@@ -52,9 +72,9 @@ class RenderBackend {
     virtual void EndFrame() = 0;
     virtual std::unique_ptr<Texture>
     CreateTexture(const TextureSpecification& specification, std::span<const std::byte> data) = 0;
-    virtual void DrawTexture(const Texture& texture, Rectangle source, Rectangle destination,
-                             float rotation, Color tint) = 0;
+    virtual void SubmitSprites(std::span<const SpriteCommand> commands) = 0;
     virtual void SubmitLines(std::span<const LineCommand> commands) = 0;
+    virtual void SubmitScreenQuads(std::span<const ScreenQuadCommand> commands) = 0;
     virtual std::string_view Name() const = 0;
 };
 

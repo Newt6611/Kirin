@@ -39,6 +39,7 @@ set(KIRIN_MODULES
     Asset
     ECS
     Scene
+    UI
     Audio
     Utils
     Runtime
@@ -61,7 +62,7 @@ target_include_directories(KirinEngine
 )
 target_link_libraries(KirinEngine
     PUBLIC EnTT::EnTT
-    PRIVATE SDL3::SDL3 KirinRlgl
+    PRIVATE SDL3::SDL3 KirinRlgl freetype harfbuzz
 )
 target_compile_features(KirinEngine PUBLIC cxx_std_20)
 kirin_enable_warnings(KirinEngine)

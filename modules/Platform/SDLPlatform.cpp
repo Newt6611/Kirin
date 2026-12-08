@@ -105,13 +105,13 @@ class SDLOpenGLContext final : public OpenGLContext {
 
     std::uint32_t Width() const override {
         int width = 0;
-        static_cast<void>(SDL_GetWindowSizeInPixels(window_, &width, nullptr));
+        static_cast<void>(SDL_GetWindowSize(window_, &width, nullptr));
         return width > 0 ? static_cast<std::uint32_t>(width) : 0U;
     }
 
     std::uint32_t Height() const override {
         int height = 0;
-        static_cast<void>(SDL_GetWindowSizeInPixels(window_, nullptr, &height));
+        static_cast<void>(SDL_GetWindowSize(window_, nullptr, &height));
         return height > 0 ? static_cast<std::uint32_t>(height) : 0U;
     }
 
@@ -239,6 +239,9 @@ class SDLWindow final : public Window {
         case SDL_EVENT_MOUSE_WHEEL: Emit(MouseScrolledEvent{event.wheel.x, event.wheel.y}); break;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             Emit(MouseButtonPressedEvent{ToMouseButton(event.button.button)});
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            Emit(MouseButtonReleasedEvent{ToMouseButton(event.button.button)});
             break;
         case SDL_EVENT_GAMEPAD_ADDED: Emit(GamepadConnectedEvent{event.gdevice.which}); break;
         default: break;

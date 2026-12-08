@@ -1,5 +1,6 @@
 #include "Renderer/Renderer.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -20,6 +21,8 @@ void Renderer::BeginFrame(const Camera2D& camera, Color clearColor) {
     }
 
     lineCommands_.clear();
+    spriteCommands_.clear();
+    screenQuadCommands_.clear();
     backend_->BeginFrame(clearColor, camera);
     frameActive_ = true;
 }
@@ -29,11 +32,24 @@ void Renderer::EndFrame() {
         throw std::logic_error("Renderer frame has not begun");
     }
 
+    if (!spriteCommands_.empty()) {
+        std::stable_sort(spriteCommands_.begin(), spriteCommands_.end(),
+                         [](const SpriteCommand& left,
+                            const SpriteCommand& right) {
+                             return left.layer < right.layer;
+                         });
+        backend_->SubmitSprites(spriteCommands_);
+    }
     if (!lineCommands_.empty()) {
         backend_->SubmitLines(lineCommands_);
     }
+    if (!screenQuadCommands_.empty()) {
+        backend_->SubmitScreenQuads(screenQuadCommands_);
+    }
     backend_->EndFrame();
+    spriteCommands_.clear();
     lineCommands_.clear();
+    screenQuadCommands_.clear();
     frameActive_ = false;
 }
 
@@ -42,11 +58,19 @@ std::unique_ptr<Texture> Renderer::CreateTexture(const TextureSpecification& spe
     return backend_->CreateTexture(specification, data);
 }
 
-void Renderer::DrawSprite(const Texture& texture, Vec2 position, Vec2 size, Color tint) {
-    const Rectangle source{0.0F, 0.0F, static_cast<float>(texture.Width()),
-                           static_cast<float>(texture.Height())};
-    const Rectangle destination{position.x, position.y, size.x, size.y};
-    backend_->DrawTexture(texture, source, destination, 0.0F, tint);
+void Renderer::SubmitSprite(const SpriteCommand& command) {
+    if (!frameActive_) {
+        throw std::logic_error("Sprite commands must be submitted inside a frame");
+    }
+    if (command.texture == nullptr) {
+        throw std::invalid_argument("Sprite command requires a texture");
+    }
+    if (command.source.width <= 0.0F || command.source.height <= 0.0F ||
+        command.size.x <= 0.0F || command.size.y <= 0.0F) {
+        return;
+    }
+
+    spriteCommands_.push_back(command);
 }
 
 void Renderer::SubmitLine(Vec2 start, Vec2 end, float thickness, Color color) {
@@ -61,6 +85,51 @@ void Renderer::SubmitLine(Vec2 start, Vec2 end, float thickness, Color color) {
         .end = end,
         .thickness = thickness,
         .color = color,
+    });
+}
+
+void Renderer::SubmitSolidRectangle(Rectangle bounds, Color color, Rectangle clip,
+                                    Rectangle viewport) {
+    if (!frameActive_) {
+        throw std::logic_error(
+            "Solid rectangle commands must be submitted inside a frame");
+    }
+    if (bounds.width <= 0.0F || bounds.height <= 0.0F || clip.width <= 0.0F ||
+        clip.height <= 0.0F || viewport.width <= 0.0F ||
+        viewport.height <= 0.0F) {
+        return;
+    }
+
+    screenQuadCommands_.push_back(ScreenQuadCommand{
+        .bounds = bounds,
+        .source = {},
+        .clip = clip,
+        .viewport = viewport,
+        .texture = nullptr,
+        .color = color,
+    });
+}
+
+void Renderer::SubmitTexturedRectangle(const Texture& texture, Rectangle source,
+                                       Rectangle bounds, Color tint, Rectangle clip,
+                                       Rectangle viewport) {
+    if (!frameActive_) {
+        throw std::logic_error(
+            "Textured rectangle commands must be submitted inside a frame");
+    }
+    if (source.width <= 0.0F || source.height <= 0.0F || bounds.width <= 0.0F ||
+        bounds.height <= 0.0F || clip.width <= 0.0F || clip.height <= 0.0F ||
+        viewport.width <= 0.0F || viewport.height <= 0.0F) {
+        return;
+    }
+
+    screenQuadCommands_.push_back(ScreenQuadCommand{
+        .bounds = bounds,
+        .source = source,
+        .clip = clip,
+        .viewport = viewport,
+        .texture = &texture,
+        .color = tint,
     });
 }
 

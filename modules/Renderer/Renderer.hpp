@@ -23,15 +23,21 @@ class Renderer {
     void EndFrame();
     std::unique_ptr<Texture> CreateTexture(const TextureSpecification& specification,
                                            std::span<const std::byte> data);
-    void DrawSprite(const Texture& texture, Vec2 position, Vec2 size,
-                    Color tint = {255, 255, 255, 255});
+    void SubmitSprite(const SpriteCommand& command);
     void SubmitLine(Vec2 start, Vec2 end, float thickness,
                     Color color = {255, 255, 255, 255});
+    void SubmitSolidRectangle(Rectangle bounds, Color color, Rectangle clip,
+                              Rectangle viewport);
+    void SubmitTexturedRectangle(const Texture& texture, Rectangle source,
+                                 Rectangle bounds, Color tint, Rectangle clip,
+                                 Rectangle viewport);
     std::string_view BackendName() const;
 
   private:
     std::unique_ptr<RenderBackend> backend_;
+    std::vector<SpriteCommand> spriteCommands_;
     std::vector<LineCommand> lineCommands_;
+    std::vector<ScreenQuadCommand> screenQuadCommands_;
     bool frameActive_{false};
 };
 

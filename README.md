@@ -4,11 +4,13 @@
 
 # Kirin
 
-Kirin is a personal C++20 2D game engine built for my own games and experiments.
+Kirin is a 2D game engine I build for my own games and experiments. It's written in C++20.
 
 ## Build and run
 
 ```sh
 git submodule update --init --recursive
-./run
+cmake -S . -B build
+cmake --build build
+./build/applications/Sandbox/Sandbox
 ```
