@@ -62,7 +62,7 @@ target_include_directories(KirinEngine
 )
 target_link_libraries(KirinEngine
     PUBLIC EnTT::EnTT
-    PRIVATE SDL3::SDL3 KirinRlgl freetype harfbuzz
+    PRIVATE SDL3::SDL3 freetype harfbuzz
 )
 target_compile_features(KirinEngine PUBLIC cxx_std_20)
 kirin_enable_warnings(KirinEngine)

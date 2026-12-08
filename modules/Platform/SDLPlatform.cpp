@@ -1,4 +1,5 @@
 #include "Platform/Platform.hpp"
+#include "Platform/SDLWindowHandle.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -122,25 +123,25 @@ class SDLOpenGLContext final : public OpenGLContext {
 
 class SDLWindow final : public Window {
   public:
-    explicit SDLWindow(const WindowSpecification& specification) {
+    SDLWindow(const WindowSpecification& specification, SDL_WindowFlags flags) {
         if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
             throw std::runtime_error(SDL_GetError());
         }
 
         const bool attributesConfigured =
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) &&
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3) &&
-            SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE) &&
-            SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1) &&
-            SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) &&
-            SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+            (flags & SDL_WINDOW_OPENGL) == 0 ||
+            (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) &&
+             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3) &&
+             SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE) &&
+             SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1) &&
+             SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) &&
+             SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8));
         if (!attributesConfigured) {
             const std::string message = SDL_GetError();
             SDL_Quit();
             throw std::runtime_error(message);
         }
 
-        SDL_WindowFlags flags = SDL_WINDOW_OPENGL;
         if (specification.resizable) {
             flags |= SDL_WINDOW_RESIZABLE;
         }
@@ -256,15 +257,33 @@ class SDLWindow final : public Window {
 } // namespace
 
 std::unique_ptr<Window> Platform::CreateWindow(const WindowSpecification& specification) {
-    return std::make_unique<SDLWindow>(specification);
+    return std::make_unique<SDLWindow>(specification, SDL_WINDOW_OPENGL);
+}
+
+std::unique_ptr<Window> detail::CreateSDLRenderWindow(
+    const WindowSpecification& specification) {
+    return std::make_unique<SDLWindow>(specification, SDL_WINDOW_HIGH_PIXEL_DENSITY);
+}
+
+SDL_Window* detail::GetSDLWindowHandle(Window& window) {
+    SDLWindow* sdlWindow = dynamic_cast<SDLWindow*>(&window);
+    if (sdlWindow == nullptr) {
+        throw std::invalid_argument("Window is not backed by SDL");
+    }
+    return sdlWindow->Handle();
+}
+
+Vec2 detail::GetSDLWindowLogicalSize(Window& window) {
+    int width = 0;
+    int height = 0;
+    if (!SDL_GetWindowSize(GetSDLWindowHandle(window), &width, &height)) {
+        throw std::runtime_error(SDL_GetError());
+    }
+    return {static_cast<float>(width), static_cast<float>(height)};
 }
 
 std::unique_ptr<OpenGLContext> Platform::CreateOpenGLContext(Window& window) {
-    SDLWindow* sdlWindow = dynamic_cast<SDLWindow*>(&window);
-    if (sdlWindow == nullptr) {
-        throw std::invalid_argument("Window does not support the SDL OpenGL context");
-    }
-    return std::make_unique<SDLOpenGLContext>(sdlWindow->Handle());
+    return std::make_unique<SDLOpenGLContext>(detail::GetSDLWindowHandle(window));
 }
 
 std::string Platform::ClipboardText() {

@@ -1,8 +1,8 @@
 #include "Runtime/Application.hpp"
 
 #include "Core/Time.hpp"
-#include "Platform/Platform.hpp"
-#include "Renderer/RlglRenderBackend.hpp"
+#include "Platform/SDLWindowHandle.hpp"
+#include "Renderer/SDLRenderBackend.hpp"
 #include "Scene/Scene.hpp"
 #include "Scene/SceneLoader.hpp"
 
@@ -10,29 +10,13 @@
 #include <utility>
 #include <variant>
 
-namespace {
-
-std::unique_ptr<kirin::Window>
-CreateRequiredWindow(const kirin::WindowSpecification& specification) {
-    std::unique_ptr<kirin::Window> window = kirin::Platform::CreateWindow(specification);
-    if (!window) {
-        throw std::runtime_error("Platform failed to create a window");
-    }
-    return window;
-}
-
-} // namespace
-
 namespace kirin {
 
 Application::Application(const ApplicationSpecification& specification)
-    : window_(CreateRequiredWindow(specification.window)),
-      renderer_(std::make_unique<RlglRenderBackend>(
-          Platform::CreateOpenGLContext(*window_))) {
-    uiSurface_.Resize(ui::Size{
-        .width = static_cast<float>(window_->Width()),
-        .height = static_cast<float>(window_->Height()),
-    });
+    : window_(detail::CreateSDLRenderWindow(specification.window)),
+      renderer_(detail::CreateSDLRenderBackend(*window_)) {
+    const auto [width, height] = detail::GetSDLWindowLogicalSize(*window_);
+    uiSurface_.Resize(ui::Size{.width = width, .height = height});
     window_->SetEventCallback([this](const Event& event) {
         OnEvent(event);
     });
