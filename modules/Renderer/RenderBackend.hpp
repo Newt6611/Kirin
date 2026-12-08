@@ -72,6 +72,9 @@ class RenderBackend {
     virtual void EndFrame() = 0;
     virtual std::unique_ptr<Texture>
     CreateTexture(const TextureSpecification& specification, std::span<const std::byte> data) = 0;
+    virtual std::unique_ptr<Texture> CreateRenderTarget(const TextureSpecification& specification) = 0;
+    virtual void SetRenderTarget(const Texture* target) = 0;
+    virtual void Clear(Color color) = 0;
     virtual void SubmitSprites(std::span<const SpriteCommand> commands) = 0;
     virtual void SubmitLines(std::span<const LineCommand> commands) = 0;
     virtual void SubmitScreenQuads(std::span<const ScreenQuadCommand> commands) = 0;

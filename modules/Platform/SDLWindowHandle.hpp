@@ -15,7 +15,6 @@ namespace detail {
 
 std::unique_ptr<Window> CreateSDLRenderWindow(const WindowSpecification& specification);
 SDL_Window* GetSDLWindowHandle(Window& window);
-Vec2 GetSDLWindowLogicalSize(Window& window);
 
 } // namespace detail
 } // namespace kirin

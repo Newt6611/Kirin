@@ -102,23 +102,28 @@ SDLRenderBackend::SDLRenderBackend(SDL_Window* window)
 SDLRenderBackend::~SDLRenderBackend() = default;
 
 void SDLRenderBackend::BeginFrame(Color clearColor, const Camera2D& camera) {
-    int width = 0;
-    int height = 0;
-    CheckSDL(SDL_GetWindowSize(window_, &width, &height));
-    CheckSDL(SDL_GetCurrentRenderOutputSize(renderer_.get(), &pixelWidth_,
-                                            &pixelHeight_));
-    worldScaleX_ = static_cast<float>(pixelWidth_) /
-                   static_cast<float>(std::max(width, 1));
-    worldScaleY_ = static_cast<float>(pixelHeight_) /
-                   static_cast<float>(std::max(height, 1));
     camera_ = camera;
     cameraCosine_ = std::cos(camera.rotation) * camera.zoom;
     cameraSine_ = std::sin(camera.rotation) * camera.zoom;
-
+    UpdateOutputSize(nullptr);
     CheckSDL(SDL_SetRenderClipRect(renderer_.get(), nullptr));
-    CheckSDL(SDL_SetRenderDrawColor(renderer_.get(), clearColor.red,
-                                   clearColor.green, clearColor.blue,
-                                   clearColor.alpha));
+    Clear(clearColor);
+}
+
+void SDLRenderBackend::UpdateOutputSize(const Texture* target) {
+    CheckSDL(SDL_GetCurrentRenderOutputSize(renderer_.get(), &pixelWidth_, &pixelHeight_));
+    int width = pixelWidth_;
+    int height = pixelHeight_;
+    if (target == nullptr) {
+        CheckSDL(SDL_GetWindowSize(window_, &width, &height));
+    }
+    worldScaleX_ = static_cast<float>(pixelWidth_) / static_cast<float>(std::max(width, 1));
+    worldScaleY_ = static_cast<float>(pixelHeight_) / static_cast<float>(std::max(height, 1));
+}
+
+void SDLRenderBackend::Clear(Color color) {
+    CheckSDL(SDL_SetRenderDrawColor(renderer_.get(), color.red, color.green,
+                                   color.blue, color.alpha));
     CheckSDL(SDL_RenderClear(renderer_.get()));
 }
 
@@ -151,6 +156,31 @@ SDLRenderBackend::CreateTexture(const TextureSpecification& specification,
     CheckSDL(SDL_SetTextureBlendMode(texture.get(), SDL_BLENDMODE_BLEND));
     CheckSDL(SDL_SetTextureScaleMode(texture.get(), SDL_SCALEMODE_NEAREST));
     return std::make_unique<SDLTexture>(std::move(texture), specification, renderer_);
+}
+
+std::unique_ptr<Texture> SDLRenderBackend::CreateRenderTarget(
+    const TextureSpecification& specification) {
+    constexpr auto maxInt = static_cast<std::uint32_t>(std::numeric_limits<int>::max());
+    if (specification.width == 0U || specification.height == 0U ||
+        specification.width > maxInt || specification.height > maxInt) {
+        throw std::invalid_argument("Render target dimensions are invalid");
+    }
+    TextureHandle texture(
+        SDL_CreateTexture(renderer_.get(), SDL_PIXELFORMAT_RGBA32,
+                          SDL_TEXTUREACCESS_TARGET, static_cast<int>(specification.width),
+                          static_cast<int>(specification.height)),
+        SDL_DestroyTexture);
+    CheckSDL(texture != nullptr);
+    CheckSDL(SDL_SetTextureBlendMode(texture.get(), SDL_BLENDMODE_BLEND));
+    CheckSDL(SDL_SetTextureScaleMode(texture.get(), SDL_SCALEMODE_NEAREST));
+    return std::make_unique<SDLTexture>(std::move(texture), specification, renderer_);
+}
+
+void SDLRenderBackend::SetRenderTarget(const Texture* target) {
+    SDL_Texture* handle = target != nullptr ? GetTextureHandle(target, renderer_.get()) : nullptr;
+    CheckSDL(SDL_SetRenderTarget(renderer_.get(), handle));
+    UpdateOutputSize(target);
+    CheckSDL(SDL_SetRenderClipRect(renderer_.get(), nullptr));
 }
 
 void SDLRenderBackend::SubmitSprites(std::span<const SpriteCommand> commands) {

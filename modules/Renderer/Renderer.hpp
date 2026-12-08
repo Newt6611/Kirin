@@ -23,6 +23,10 @@ class Renderer {
     void EndFrame();
     std::unique_ptr<Texture> CreateTexture(const TextureSpecification& specification,
                                            std::span<const std::byte> data);
+    std::unique_ptr<Texture> CreateRenderTarget(const TextureSpecification& specification);
+    // Keep the target alive until EndRenderTarget. Sample it in a following pass.
+    void BeginRenderTarget(const Texture& target, Color clearColor = {0, 0, 0, 255});
+    void EndRenderTarget();
     void SubmitSprite(const SpriteCommand& command);
     void SubmitLine(Vec2 start, Vec2 end, float thickness,
                     Color color = {255, 255, 255, 255});
@@ -45,7 +49,10 @@ class Renderer {
     std::vector<SpriteCommand> spriteCommands_;
     std::vector<LineCommand> lineCommands_;
     std::vector<ScreenQuadCommand> screenQuadCommands_;
+    const Texture* renderTarget_{nullptr};
     bool frameActive_{false};
+
+    void Flush();
 };
 
 } // namespace kirin

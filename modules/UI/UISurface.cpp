@@ -111,6 +111,10 @@ bool UISurface::HandleEvent(const Event& event) {
 
     if (const MouseButtonPressedEvent* pressed =
             std::get_if<MouseButtonPressedEvent>(&event)) {
+        if (pressed->position) {
+            pointerPosition_ = {pressed->position->x, pressed->position->y};
+            UpdateHover(pointerPosition_);
+        }
         uiEvent = UIEvent(UIEventType::PointerDown);
         uiEvent.SetPosition(pointerPosition_);
         uiEvent.SetButton(pressed->button);
@@ -121,6 +125,10 @@ bool UISurface::HandleEvent(const Event& event) {
 
     if (const MouseButtonReleasedEvent* released =
             std::get_if<MouseButtonReleasedEvent>(&event)) {
+        if (released->position) {
+            pointerPosition_ = {released->position->x, released->position->y};
+            UpdateHover(pointerPosition_);
+        }
         uiEvent = UIEvent(UIEventType::PointerUp);
         uiEvent.SetPosition(pointerPosition_);
         uiEvent.SetButton(released->button);

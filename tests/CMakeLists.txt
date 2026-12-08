@@ -5,3 +5,11 @@ target_compile_definitions(KirinEngineTests
 )
 kirin_enable_warnings(KirinEngineTests)
 add_test(NAME Kirin.EngineSkeleton COMMAND KirinEngineTests)
+
+add_executable(KirinDesktopTests DesktopTests.cpp)
+target_link_libraries(KirinDesktopTests PRIVATE Kirin::Engine SDL3::SDL3)
+kirin_enable_warnings(KirinDesktopTests)
+add_test(NAME Kirin.DesktopFeatures COMMAND KirinDesktopTests)
+set_tests_properties(Kirin.DesktopFeatures PROPERTIES
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software"
+)

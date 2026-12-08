@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -18,6 +19,11 @@ constexpr SDL_Scancode ToScancode(Key key) {
     case Key::Right: return SDL_SCANCODE_RIGHT;
     case Key::Up: return SDL_SCANCODE_UP;
     case Key::Down: return SDL_SCANCODE_DOWN;
+    case Key::Digit1: return SDL_SCANCODE_1;
+    case Key::Digit2: return SDL_SCANCODE_2;
+    case Key::Digit3: return SDL_SCANCODE_3;
+    case Key::R: return SDL_SCANCODE_R;
+    case Key::Backspace: return SDL_SCANCODE_BACKSPACE;
     case Key::Unknown: return SDL_SCANCODE_UNKNOWN;
     }
     return SDL_SCANCODE_UNKNOWN;
@@ -32,6 +38,11 @@ constexpr Key ToKey(SDL_Keycode key) {
     case SDLK_RIGHT: return Key::Right;
     case SDLK_UP: return Key::Up;
     case SDLK_DOWN: return Key::Down;
+    case SDLK_1: return Key::Digit1;
+    case SDLK_2: return Key::Digit2;
+    case SDLK_3: return Key::Digit3;
+    case SDLK_R: return Key::R;
+    case SDLK_BACKSPACE: return Key::Backspace;
     default: return Key::Unknown;
     }
 }
@@ -176,6 +187,29 @@ class SDLWindow final : public Window {
         static_cast<void>(SDL_SetWindowTitle(window_, ownedTitle.c_str()));
     }
 
+    bool SetMinimumSize(std::uint32_t width, std::uint32_t height) override {
+        constexpr auto maxInt = static_cast<std::uint32_t>(std::numeric_limits<int>::max());
+        return width > 0U && height > 0U && width <= maxInt && height <= maxInt &&
+               SDL_SetWindowMinimumSize(window_, static_cast<int>(width), static_cast<int>(height));
+    }
+
+    bool SetFullscreen(bool enabled) override {
+        return SDL_SetWindowFullscreen(window_, enabled);
+    }
+
+    bool IsFullscreen() const override {
+        return (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0U;
+    }
+
+    Vec2 LogicalSize() const override {
+        int width = 0;
+        int height = 0;
+        if (!SDL_GetWindowSize(window_, &width, &height)) {
+            throw std::runtime_error(SDL_GetError());
+        }
+        return {static_cast<float>(width), static_cast<float>(height)};
+    }
+
     std::uint32_t Width() const override {
         int width = 0;
         static_cast<void>(SDL_GetWindowSizeInPixels(window_, &width, nullptr));
@@ -233,16 +267,20 @@ class SDLWindow final : public Window {
             Emit(WindowResizeEvent{static_cast<std::uint32_t>(event.window.data1),
                                    static_cast<std::uint32_t>(event.window.data2)});
             break;
+        case SDL_EVENT_QUIT:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED: Emit(WindowCloseEvent{}); break;
+        case SDL_EVENT_WINDOW_FOCUS_LOST: Emit(WindowFocusLostEvent{}); break;
         case SDL_EVENT_KEY_DOWN: Emit(KeyPressedEvent{ToKey(event.key.key), event.key.repeat}); break;
         case SDL_EVENT_KEY_UP: Emit(KeyReleasedEvent{ToKey(event.key.key)}); break;
         case SDL_EVENT_MOUSE_MOTION: Emit(MouseMovedEvent{event.motion.x, event.motion.y}); break;
         case SDL_EVENT_MOUSE_WHEEL: Emit(MouseScrolledEvent{event.wheel.x, event.wheel.y}); break;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
-            Emit(MouseButtonPressedEvent{ToMouseButton(event.button.button)});
+            Emit(MouseButtonPressedEvent{ToMouseButton(event.button.button),
+                                         Vec2{event.button.x, event.button.y}});
             break;
         case SDL_EVENT_MOUSE_BUTTON_UP:
-            Emit(MouseButtonReleasedEvent{ToMouseButton(event.button.button)});
+            Emit(MouseButtonReleasedEvent{ToMouseButton(event.button.button),
+                                         Vec2{event.button.x, event.button.y}});
             break;
         case SDL_EVENT_GAMEPAD_ADDED: Emit(GamepadConnectedEvent{event.gdevice.which}); break;
         default: break;
@@ -271,15 +309,6 @@ SDL_Window* detail::GetSDLWindowHandle(Window& window) {
         throw std::invalid_argument("Window is not backed by SDL");
     }
     return sdlWindow->Handle();
-}
-
-Vec2 detail::GetSDLWindowLogicalSize(Window& window) {
-    int width = 0;
-    int height = 0;
-    if (!SDL_GetWindowSize(GetSDLWindowHandle(window), &width, &height)) {
-        throw std::runtime_error(SDL_GetError());
-    }
-    return {static_cast<float>(width), static_cast<float>(height)};
 }
 
 std::unique_ptr<OpenGLContext> Platform::CreateOpenGLContext(Window& window) {

@@ -31,6 +31,11 @@ class Window {
     virtual void PollEvents() = 0;
     virtual void SetEventCallback(EventCallback callback) = 0;
     virtual void SetTitle(std::string_view title) = 0;
+    virtual bool SetMinimumSize(std::uint32_t width, std::uint32_t height) = 0;
+    virtual bool SetFullscreen(bool enabled) = 0;
+    virtual bool IsFullscreen() const = 0;
+    // Mouse coordinates use logical size. Width and Height are physical pixels.
+    virtual Vec2 LogicalSize() const = 0;
     virtual std::uint32_t Width() const = 0;
     virtual std::uint32_t Height() const = 0;
     virtual const Input& GetInput() const = 0;

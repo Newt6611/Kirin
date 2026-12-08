@@ -34,6 +34,15 @@ void Renderer::EndFrame() {
         throw std::logic_error("Renderer frame has not begun");
     }
 
+    if (renderTarget_ != nullptr) {
+        throw std::logic_error("End the render target pass before ending the frame");
+    }
+    Flush();
+    backend_->EndFrame();
+    frameActive_ = false;
+}
+
+void Renderer::Flush() {
     if (!spriteCommands_.empty()) {
         std::stable_sort(spriteCommands_.begin(), spriteCommands_.end(),
                          [](const SpriteCommand& left,
@@ -48,11 +57,9 @@ void Renderer::EndFrame() {
     if (!screenQuadCommands_.empty()) {
         backend_->SubmitScreenQuads(screenQuadCommands_);
     }
-    backend_->EndFrame();
     spriteCommands_.clear();
     lineCommands_.clear();
     screenQuadCommands_.clear();
-    frameActive_ = false;
 }
 
 std::unique_ptr<Texture> Renderer::CreateTexture(const TextureSpecification& specification,
@@ -60,9 +67,35 @@ std::unique_ptr<Texture> Renderer::CreateTexture(const TextureSpecification& spe
     return backend_->CreateTexture(specification, data);
 }
 
+std::unique_ptr<Texture> Renderer::CreateRenderTarget(const TextureSpecification& specification) {
+    return backend_->CreateRenderTarget(specification);
+}
+
+void Renderer::BeginRenderTarget(const Texture& target, Color clearColor) {
+    if (!frameActive_ || renderTarget_ != nullptr) {
+        throw std::logic_error("A render target pass requires an active frame and cannot be nested");
+    }
+    Flush();
+    backend_->SetRenderTarget(&target);
+    renderTarget_ = &target;
+    backend_->Clear(clearColor);
+}
+
+void Renderer::EndRenderTarget() {
+    if (renderTarget_ == nullptr) {
+        throw std::logic_error("There is no active render target pass");
+    }
+    Flush();
+    backend_->SetRenderTarget(nullptr);
+    renderTarget_ = nullptr;
+}
+
 void Renderer::SubmitSprite(const SpriteCommand& command) {
     if (!frameActive_) {
         throw std::logic_error("Sprite commands must be submitted inside a frame");
+    }
+    if (renderTarget_ != nullptr && command.texture == renderTarget_) {
+        throw std::logic_error("Cannot sample the active render target");
     }
     if (command.texture == nullptr) {
         throw std::invalid_argument("Sprite command requires a texture");
@@ -165,6 +198,9 @@ void Renderer::SubmitTexturedRectangle(const Texture& texture, Rectangle source,
     if (!frameActive_) {
         throw std::logic_error(
             "Textured rectangle commands must be submitted inside a frame");
+    }
+    if (&texture == renderTarget_) {
+        throw std::logic_error("Cannot sample the active render target");
     }
     if (source.width <= 0.0F || source.height <= 0.0F || bounds.width <= 0.0F ||
         bounds.height <= 0.0F || clip.width <= 0.0F || clip.height <= 0.0F ||

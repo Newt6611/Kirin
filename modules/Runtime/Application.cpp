@@ -15,7 +15,7 @@ namespace kirin {
 Application::Application(const ApplicationSpecification& specification)
     : window_(detail::CreateSDLRenderWindow(specification.window)),
       renderer_(detail::CreateSDLRenderBackend(*window_)) {
-    const auto [width, height] = detail::GetSDLWindowLogicalSize(*window_);
+    const auto [width, height] = window_->LogicalSize();
     uiSurface_.Resize(ui::Size{.width = width, .height = height});
     window_->SetEventCallback([this](const Event& event) {
         OnEvent(event);
@@ -49,6 +49,9 @@ int Application::Run() {
     Time time;
     while (running_) {
         window_->PollEvents();
+        if (!running_) {
+            break;
+        }
         const double deltaSeconds = time.Tick();
 
         if (activeScene_ != nullptr) {

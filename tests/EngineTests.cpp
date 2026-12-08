@@ -57,6 +57,17 @@ class TestRenderBackend final : public kirin::RenderBackend {
                                              specification.height);
     }
 
+    std::unique_ptr<kirin::Texture>
+    CreateRenderTarget(const kirin::TextureSpecification& specification) override {
+        return std::make_unique<TestTexture>(specification.width, specification.height);
+    }
+
+    void SetRenderTarget(const kirin::Texture* target) override {
+        activeTarget = target;
+    }
+
+    void Clear(kirin::Color) override {}
+
     void SubmitSprites(std::span<const kirin::SpriteCommand> commands) override {
         ++spriteBatchCount;
         submittedSprites.insert(submittedSprites.end(), commands.begin(),
@@ -84,6 +95,7 @@ class TestRenderBackend final : public kirin::RenderBackend {
         return "test";
     }
 
+    const kirin::Texture* activeTarget{};
     std::size_t beginCount{};
     std::size_t endCount{};
     std::size_t lineBatchCount{};

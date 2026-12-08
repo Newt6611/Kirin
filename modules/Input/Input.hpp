@@ -15,6 +15,11 @@ enum class Key : std::int32_t {
     Right,
     Up,
     Down,
+    Digit1,
+    Digit2,
+    Digit3,
+    R,
+    Backspace,
 };
 
 enum class MouseButton : std::uint8_t { Left = 1, Middle = 2, Right = 3 };
